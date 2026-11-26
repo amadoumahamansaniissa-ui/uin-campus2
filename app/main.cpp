@@ -40,11 +40,13 @@ Suite traiterOptions(std::span<char*> arguments) {
     const auto options = arguments.subspan(1);
     const std::string_view option{options.front()};
 
-    if (option == "--version") {
-        std::println("Version {}", uin::version());
+     if (option == "--version") {
+        std::println("UIN-Campus");
+        std::println("Version : {}", uin::version());
+        std::println("Compilation : {}", uin::typeCompilation());
+        std::println("Compilateur : {}", uin::compilateur());
         return Suite::Terminer;
     }
-
     if (option == "--aide") {
         afficherAide();
         return Suite::Terminer;

@@ -3,3 +3,18 @@ build/
 # Fichiers executables des exercices
 exercices/tp5_tableau_dynamique
 exercices/tp5_vector
+# Fichiers de compilation C++
+*.o
+*.a
+*.so
+
+# Cache des modules C++
+gcm.cache/
+
+# Executables des exercices TP6
+exercices/tp6/partie_a/demo_statique
+exercices/tp6/partie_a/demo_dynamique
+exercices/tp6/partie_b/demo_modules
+
+# Fichiers de sauvegarde
+CMakeLists.txt.sauvegarde
