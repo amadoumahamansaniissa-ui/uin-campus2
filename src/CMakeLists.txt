@@ -5,6 +5,9 @@ add_library(uincampus_core
     regles.cpp
     calculs.cpp
     saisie.cpp
+    note.cpp
+    ue.cpp
+    etudiant.cpp
 )
 
 # Alias public de la bibliothèque
