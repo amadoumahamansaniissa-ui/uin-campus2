@@ -13,6 +13,14 @@ Note::Note(double valeur) : valeur_{valeur} {
   }
 }
 
+Note Note::depuisBareme(double valeur, double bareme) {
+  if (!(bareme > 0.0)) {
+    throw std::invalid_argument(std::format("Barème invalide : {}", bareme));
+  }
+
+  return Note{valeur * noteMax / bareme};
+}
+
 double Note::valeur() const { return valeur_; }
 
 bool Note::estValidante() const { return valeur_ >= seuilValidation; }

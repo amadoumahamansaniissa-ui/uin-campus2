@@ -18,3 +18,14 @@ exercices/tp6/partie_b/demo_modules
 
 # Fichiers de sauvegarde
 CMakeLists.txt.sauvegarde
+# Executables des exercices TP8
+exercices/tp8/partie_a/demo_traceur
+exercices/tp8/partie_a/test_new
+exercices/tp8/partie_a/test_new_asan
+exercices/tp8/partie_a/test_reference
+exercices/tp8/partie_a/test_unique
+
+exercices/tp8/partie_b/demo_fragile
+
+exercices/tp8/partie_c/demo_vector
+exercices/tp8/partie_c/test_vector
