@@ -12,23 +12,37 @@
 
 namespace uin {
 
-Etudiant::Etudiant(std::string matricule, std::string nom, std::string prenom)
-    : matricule_{std::move(matricule)}, nom_{std::move(nom)},
-      prenom_{std::move(prenom)} {
-  if (matricule_.empty() || nom_.empty() || prenom_.empty()) {
+Etudiant::Etudiant(Identite identite)
+    : identite_{.matricule = std::move(identite.matricule),
+                .nom = std::move(identite.nom),
+                .prenom = std::move(identite.prenom)} {
+  if (identite_.matricule.empty()) {
+    throw std::invalid_argument("Étudiant : le matricule est obligatoire");
+  }
+
+  if (identite_.nom.empty() || identite_.prenom.empty()) {
     throw std::invalid_argument(
-        "Le matricule, le nom et le prenom sont obligatoires.");
+        std::format("Étudiant {} : le nom et le prénom sont obligatoires",
+                    identite_.matricule));
   }
 }
 
-const std::string &Etudiant::matricule() const { return matricule_; }
+Etudiant::Etudiant(Identite identite,
+                   std::initializer_list<ResultatUE> resultats)
+    : Etudiant(std::move(identite)) {
+  for (const auto &[ue, note] : resultats) {
+    enregistrerResultat(ue, note);
+  }
+}
 
-const std::string &Etudiant::nom() const { return nom_; }
+const std::string &Etudiant::matricule() const { return identite_.matricule; }
 
-const std::string &Etudiant::prenom() const { return prenom_; }
+const std::string &Etudiant::nom() const { return identite_.nom; }
+
+const std::string &Etudiant::prenom() const { return identite_.prenom; }
 
 std::string Etudiant::nomComplet() const {
-  return std::format("{} {}", prenom_, nom_);
+  return std::format("{} {}", identite_.prenom, identite_.nom);
 }
 
 void Etudiant::enregistrerResultat(const UE &ue, Note note) {
@@ -36,6 +50,7 @@ void Etudiant::enregistrerResultat(const UE &ue, Note note) {
       std::ranges::find_if(resultats_, [&ue](const ResultatUE &element) {
         return element.ue.code() == ue.code();
       });
+
   if (resultat != resultats_.end()) {
     resultat->note = std::move(note);
   } else {

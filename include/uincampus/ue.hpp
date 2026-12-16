@@ -6,6 +6,7 @@ namespace uin {
 
 class UE {
 public:
+  UE(std::string code, std::string intitule, int credits);
   UE(std::string code, std::string intitule, int credits, double coefficient);
 
   [[nodiscard]] const std::string &code() const;

@@ -63,7 +63,11 @@ void executerGestionNotes() {
 
   const std::string prenom = uin::lireTexteNonVide("Prénom : ");
 
-  uin::Etudiant etudiant{matricule, nom, prenom};
+  uin::Etudiant etudiant{uin::Identite{
+      .matricule = matricule,
+      .nom = nom,
+      .prenom = prenom,
+  }};
 
   const int nombreUE = uin::lireEntier("Nombre d'UE : ", 1, 20);
 
@@ -76,11 +80,15 @@ void executerGestionNotes() {
 
     const int credits = uin::lireEntier("Nombre de crédits : ", 1, 60);
 
-    const int coefficient = uin::lireEntier("Coefficient : ", 1, 10);
+    const int coefficient =
+        uin::lireEntier("Coefficient (0 = crédits) : ", 0, 10);
 
     const double valeurNote = uin::lireNote("Note sur 20 : ");
 
-    const uin::UE ue{code, intitule, credits, static_cast<double>(coefficient)};
+    const uin::UE ue = coefficient == 0
+                           ? uin::UE{code, intitule, credits}
+                           : uin::UE{code, intitule, credits,
+                                     static_cast<double>(coefficient)};
 
     const uin::Note note{valeurNote};
 

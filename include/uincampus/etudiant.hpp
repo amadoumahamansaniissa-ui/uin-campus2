@@ -3,10 +3,17 @@
 #include "uincampus/note.hpp"
 #include "uincampus/ue.hpp"
 
+#include <initializer_list>
 #include <string>
 #include <vector>
 
 namespace uin {
+
+struct Identite {
+  std::string matricule;
+  std::string nom;
+  std::string prenom;
+};
 
 struct ResultatUE {
   UE ue;
@@ -15,7 +22,9 @@ struct ResultatUE {
 
 class Etudiant {
 public:
-  Etudiant(std::string matricule, std::string nom, std::string prenom);
+  explicit Etudiant(Identite identite);
+
+  Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
   [[nodiscard]] const std::string &matricule() const;
 
@@ -40,9 +49,7 @@ public:
   [[nodiscard]] Mention mention() const;
 
 private:
-  std::string matricule_;
-  std::string nom_;
-  std::string prenom_;
+  Identite identite_;
   std::vector<ResultatUE> resultats_;
 };
 
