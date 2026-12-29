@@ -1,3 +1,4 @@
+
 # Bibliothèque métier UIN-Campus
 add_library(uincampus_core
     version.cpp
@@ -9,6 +10,7 @@ add_library(uincampus_core
     ue.cpp
     etudiant.cpp
     examen.cpp
+    matrice.cpp
 )
 
 # Alias public de la bibliothèque
@@ -40,7 +42,7 @@ target_precompile_headers(uincampus_core PRIVATE
     <vector>
 )
 
-
 target_link_libraries(uincampus_core
     PRIVATE uincampus_options
 )
+
