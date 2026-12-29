@@ -12,7 +12,7 @@
 
 namespace {
 
-enum class Suite { Continuer, Terminer, Erreur, Carnet, Examens };
+enum class Suite { Continuer, Terminer, Erreur, Carnet, Examens, Matrice };
 
 void afficherAide() {
   std::println("UIN-Campus - Système de gestion académique");
@@ -23,6 +23,7 @@ void afficherAide() {
   std::println("  --aide     Afficher cette aide");
   std::println("  --carnet   Ouvrir le carnet de notes TP4");
   std::println("  --examens  Afficher le planning des examens TP10");
+  std::println("  --matrice  Calculer les moyennes pondérées TP11");
 }
 
 Suite traiterOptions(std::span<char *> arguments) {
@@ -54,6 +55,10 @@ Suite traiterOptions(std::span<char *> arguments) {
     return Suite::Examens;
   }
 
+  if (option == "--matrice") {
+    return Suite::Matrice;
+  }
+
   std::cerr << "Option inconnue : " << option << '\n';
   std::cerr << "Utilisez --aide pour afficher les options.\n";
 
@@ -66,9 +71,7 @@ void executerPlanningExamens() {
   std::println("===== PLANNING DES EXAMENS =====");
 
   const auto e1 = Examen::planifier("UE101", "Salle A", {1, 8 * 60, 120});
-
   const auto e2 = Examen::planifier("UE102", "Salle A", {1, 9 * 60, 90});
-
   const auto e3 = Examen::planifier("UE103", "Salle B", {1, 9 * 60, 120});
 
   std::println("{} - Salle {} : jour {}, début {} min, durée {} min",
@@ -92,13 +95,41 @@ void executerPlanningExamens() {
                seChevauchent(e1, e3) ? "Oui" : "Non");
 }
 
+void executerMatrices() {
+  std::println("===== TP11 : CALCUL DES MOYENNES PONDÉRÉES =====");
+
+  const uin::Matrice notes{{12.0, 15.0, 9.0},
+                           {14.0, 11.0, 16.0},
+                           {8.0, 10.0, 12.0},
+                           {17.0, 13.5, 15.0}};
+
+  const uin::Matrice coefficients{{4.0}, {3.0}, {2.0}};
+
+  std::println("\nMatrice des notes :");
+  std::cout << notes;
+
+  std::println("\nMatrice des coefficients :");
+  std::cout << coefficients;
+
+  const double sommeCoefficients = 4.0 + 3.0 + 2.0;
+
+  const uin::Matrice sommesPonderees = notes * coefficients;
+  const uin::Matrice moyennes = sommesPonderees * (1.0 / sommeCoefficients);
+
+  std::println("\nSommes pondérées :");
+  std::cout << sommesPonderees;
+
+  std::println("\nMoyennes des quatre étudiants :");
+  std::cout << moyennes;
+
+  std::println("\nSomme des coefficients : {:.0f}", sommeCoefficients);
+}
+
 void executerGestionNotes() {
   std::println("===== GESTION DES NOTES UNIVERSITAIRES =====");
 
   const std::string matricule = uin::lireTexteNonVide("Matricule : ");
-
   const std::string nom = uin::lireTexteNonVide("Nom : ");
-
   const std::string prenom = uin::lireTexteNonVide("Prénom : ");
 
   uin::Etudiant etudiant{uin::Identite{
@@ -113,11 +144,9 @@ void executerGestionNotes() {
     std::println("\n========== UE {} ==========", i + 1);
 
     const std::string code = uin::lireTexteNonVide("Code de l'UE : ");
-
     const std::string intitule = uin::lireTexteNonVide("Intitulé de l'UE : ");
 
     const int credits = uin::lireEntier("Nombre de crédits : ", 1, 60);
-
     const int coefficient =
         uin::lireEntier("Coefficient (0 = crédits) : ", 0, 10);
 
@@ -129,7 +158,6 @@ void executerGestionNotes() {
                                      static_cast<double>(coefficient)};
 
     const uin::Note note{valeurNote};
-
     etudiant.enregistrerResultat(ue, note);
   }
 
@@ -176,6 +204,11 @@ int main(int argc, char *argv[]) {
   try {
     if (suite == Suite::Examens) {
       executerPlanningExamens();
+      return EXIT_SUCCESS;
+    }
+
+    if (suite == Suite::Matrice) {
+      executerMatrices();
       return EXIT_SUCCESS;
     }
 
