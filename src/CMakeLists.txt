@@ -8,6 +8,7 @@ add_library(uincampus_core
     note.cpp
     ue.cpp
     etudiant.cpp
+    examen.cpp
 )
 
 # Alias public de la bibliothèque
