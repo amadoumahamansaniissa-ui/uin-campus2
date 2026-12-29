@@ -1,3 +1,4 @@
+
 #include "uincampus/uincampus.hpp"
 
 #include <cstddef>
@@ -11,7 +12,7 @@
 
 namespace {
 
-enum class Suite { Continuer, Terminer, Erreur, Carnet };
+enum class Suite { Continuer, Terminer, Erreur, Carnet, Examens };
 
 void afficherAide() {
   std::println("UIN-Campus - Système de gestion académique");
@@ -21,6 +22,7 @@ void afficherAide() {
   std::println("  --version  Afficher la version");
   std::println("  --aide     Afficher cette aide");
   std::println("  --carnet   Ouvrir le carnet de notes TP4");
+  std::println("  --examens  Afficher le planning des examens TP10");
 }
 
 Suite traiterOptions(std::span<char *> arguments) {
@@ -48,10 +50,46 @@ Suite traiterOptions(std::span<char *> arguments) {
     return Suite::Carnet;
   }
 
+  if (option == "--examens") {
+    return Suite::Examens;
+  }
+
   std::cerr << "Option inconnue : " << option << '\n';
   std::cerr << "Utilisez --aide pour afficher les options.\n";
 
   return Suite::Erreur;
+}
+
+void executerPlanningExamens() {
+  using uin::Examen;
+
+  std::println("===== PLANNING DES EXAMENS =====");
+
+  const auto e1 = Examen::planifier("UE101", "Salle A", {1, 8 * 60, 120});
+
+  const auto e2 = Examen::planifier("UE102", "Salle A", {1, 9 * 60, 90});
+
+  const auto e3 = Examen::planifier("UE103", "Salle B", {1, 9 * 60, 120});
+
+  std::println("{} - Salle {} : jour {}, début {} min, durée {} min",
+               e1.codeUE(), e1.salle(), e1.creneau().jour,
+               e1.creneau().debutMinutes, e1.creneau().dureeMinutes);
+
+  std::println("{} - Salle {} : jour {}, début {} min, durée {} min",
+               e2.codeUE(), e2.salle(), e2.creneau().jour,
+               e2.creneau().debutMinutes, e2.creneau().dureeMinutes);
+
+  std::println("{} - Salle {} : jour {}, début {} min, durée {} min",
+               e3.codeUE(), e3.salle(), e3.creneau().jour,
+               e3.creneau().debutMinutes, e3.creneau().dureeMinutes);
+
+  std::println("Nombre d'examens planifiés : {}", Examen::nombrePlanifies());
+
+  std::println("Chevauchement e1/e2 : {}",
+               seChevauchent(e1, e2) ? "Oui" : "Non");
+
+  std::println("Chevauchement e1/e3 : {}",
+               seChevauchent(e1, e3) ? "Oui" : "Non");
 }
 
 void executerGestionNotes() {
@@ -136,6 +174,11 @@ int main(int argc, char *argv[]) {
   }
 
   try {
+    if (suite == Suite::Examens) {
+      executerPlanningExamens();
+      return EXIT_SUCCESS;
+    }
+
     executerGestionNotes();
   } catch (const std::exception &erreur) {
     std::cerr << "\nErreur : " << erreur.what() << '\n';
