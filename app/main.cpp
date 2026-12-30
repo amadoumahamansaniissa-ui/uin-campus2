@@ -12,18 +12,27 @@
 
 namespace {
 
-enum class Suite { Continuer, Terminer, Erreur, Carnet, Examens, Matrice };
+enum class Suite {
+  Continuer,
+  Terminer,
+  Erreur,
+  Carnet,
+  Examens,
+  Matrice,
+  Personnes
+};
 
 void afficherAide() {
   std::println("UIN-Campus - Système de gestion académique");
   std::println("Utilisation : uin-campus [option]");
   std::println("");
   std::println("Options disponibles :");
-  std::println("  --version  Afficher la version");
-  std::println("  --aide     Afficher cette aide");
-  std::println("  --carnet   Ouvrir le carnet de notes TP4");
-  std::println("  --examens  Afficher le planning des examens TP10");
-  std::println("  --matrice  Calculer les moyennes pondérées TP11");
+  std::println("  --version    Afficher la version");
+  std::println("  --aide       Afficher cette aide");
+  std::println("  --carnet     Ouvrir le carnet de notes TP4");
+  std::println("  --examens    Afficher le planning des examens TP10");
+  std::println("  --matrice    Calculer les moyennes pondérées TP11");
+  std::println("  --personnes  Démonstration POO TP12");
 }
 
 Suite traiterOptions(std::span<char *> arguments) {
@@ -31,8 +40,7 @@ Suite traiterOptions(std::span<char *> arguments) {
     return Suite::Continuer;
   }
 
-  const auto options = arguments.subspan(1);
-  const std::string_view option{options.front()};
+  const std::string_view option{arguments.subspan(1).front()};
 
   if (option == "--version") {
     std::println("UIN-Campus");
@@ -57,6 +65,10 @@ Suite traiterOptions(std::span<char *> arguments) {
 
   if (option == "--matrice") {
     return Suite::Matrice;
+  }
+
+  if (option == "--personnes") {
+    return Suite::Personnes;
   }
 
   std::cerr << "Option inconnue : " << option << '\n';
@@ -123,6 +135,48 @@ void executerMatrices() {
   std::cout << moyennes;
 
   std::println("\nSomme des coefficients : {:.0f}", sommeCoefficients);
+}
+
+void executerDemonstrationPersonnes() {
+  std::println("===== TP12 : HÉRITAGE ET POLYMORPHISME =====");
+
+  uin::Enseignant responsable{
+      uin::EtatCivil{.nom = "Issa", .prenom = "Amadou"},
+      uin::Grade::Professeur,
+      "Informatique"};
+
+  responsable.attribuerUE("UE101");
+  responsable.attribuerUE("UE102");
+
+  uin::Administratif agent{
+      uin::EtatCivil{.nom = "Mahamane", .prenom = "Amina"},
+      "Scolarité",
+      "Agent de scolarité"};
+
+  std::println("\nResponsable pédagogique :");
+  std::println("Nom complet : {}", responsable.nomComplet());
+  std::println("Grade : {}", uin::libelle(responsable.grade()));
+  std::println("Spécialité : {}", responsable.specialite());
+
+  std::println("UE assurées :");
+  for (const std::string &code : responsable.uesAssurees()) {
+    std::println("  - {}", code);
+  }
+
+  std::println("\nAgent administratif :");
+  std::println("Nom complet : {}", agent.nomComplet());
+  std::println("Service : {}", agent.service());
+  std::println("Fonction : {}", agent.fonction());
+
+  std::println("\nDémonstration avec une référence Personne :");
+
+  const uin::Personne &personne = responsable;
+
+  std::println("Nom complet via Enseignant : {}", responsable.nomComplet());
+  std::println("Nom complet via Personne : {}", personne.nomComplet());
+
+  std::println("\nCette différence illustre le masquage de nomComplet().");
+  std::println("Le comportement polymorphique sera étudié au TP13.");
 }
 
 void executerGestionNotes() {
@@ -209,6 +263,11 @@ int main(int argc, char *argv[]) {
 
     if (suite == Suite::Matrice) {
       executerMatrices();
+      return EXIT_SUCCESS;
+    }
+
+    if (suite == Suite::Personnes) {
+      executerDemonstrationPersonnes();
       return EXIT_SUCCESS;
     }
 

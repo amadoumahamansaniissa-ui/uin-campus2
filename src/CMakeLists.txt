@@ -9,6 +9,9 @@ add_library(uincampus_core
     note.cpp
     ue.cpp
     etudiant.cpp
+    personne.cpp
+    enseignant.cpp
+    administratif.cpp
     examen.cpp
     matrice.cpp
 )
@@ -45,4 +48,3 @@ target_precompile_headers(uincampus_core PRIVATE
 target_link_libraries(uincampus_core
     PRIVATE uincampus_options
 )
-
