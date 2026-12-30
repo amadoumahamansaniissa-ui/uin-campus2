@@ -1,4 +1,3 @@
-
 # Bibliothèque métier UIN-Campus
 add_library(uincampus_core
     version.cpp
@@ -13,6 +12,7 @@ add_library(uincampus_core
     enseignant.cpp
     administratif.cpp
     examen.cpp
+    evaluation.cpp
     matrice.cpp
 )
 

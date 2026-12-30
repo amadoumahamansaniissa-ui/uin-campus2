@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include "uincampus/personne.hpp"
@@ -32,7 +33,11 @@ public:
     return specialite_;
   }
 
-  [[nodiscard]] std::string nomComplet() const;
+  [[nodiscard]] std::string nomComplet() const override;
+
+  [[nodiscard]] std::string_view statut() const override {
+    return "Enseignant";
+  }
 
   void attribuerUE(std::string codeUE);
 

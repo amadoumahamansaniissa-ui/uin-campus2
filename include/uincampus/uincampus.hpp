@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "uincampus/administratif.hpp"
@@ -7,6 +6,7 @@
 #include "uincampus/config.hpp"
 #include "uincampus/enseignant.hpp"
 #include "uincampus/etudiant.hpp"
+#include "uincampus/evaluation.hpp"
 #include "uincampus/examen.hpp"
 #include "uincampus/matrice.hpp"
 #include "uincampus/note.hpp"
