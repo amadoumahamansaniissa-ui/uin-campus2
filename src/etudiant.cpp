@@ -1,3 +1,4 @@
+
 #include "uincampus/etudiant.hpp"
 
 #include "uincampus/calculs.hpp"
@@ -5,7 +6,6 @@
 
 #include <algorithm>
 #include <cassert>
-#include <format>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -13,18 +13,15 @@
 namespace uin {
 
 Etudiant::Etudiant(Identite identite)
-    : identite_{.matricule = std::move(identite.matricule),
-                .nom = std::move(identite.nom),
-                .prenom = std::move(identite.prenom)} {
-  if (identite_.matricule.empty()) {
+    : Personne(EtatCivil{.nom = std::move(identite.nom),
+                         .prenom = std::move(identite.prenom)}),
+      matricule_{std::move(identite.matricule)} {
+  if (matricule_.empty()) {
     throw std::invalid_argument("Étudiant : le matricule est obligatoire");
   }
 
-  if (identite_.nom.empty() || identite_.prenom.empty()) {
-    throw std::invalid_argument(
-        std::format("Étudiant {} : le nom et le prénom sont obligatoires",
-                    identite_.matricule));
-  }
+  verifierNonVide(nom(), "Le nom");
+  verifierNonVide(prenom(), "Le prénom");
 }
 
 Etudiant::Etudiant(Identite identite,
@@ -35,14 +32,8 @@ Etudiant::Etudiant(Identite identite,
   }
 }
 
-const std::string &Etudiant::matricule() const { return identite_.matricule; }
-
-const std::string &Etudiant::nom() const { return identite_.nom; }
-
-const std::string &Etudiant::prenom() const { return identite_.prenom; }
-
-std::string Etudiant::nomComplet() const {
-  return std::format("{} {}", identite_.prenom, identite_.nom);
+const std::string &Etudiant::matricule() const {
+  return matricule_;
 }
 
 void Etudiant::enregistrerResultat(const UE &ue, Note note) {
@@ -62,7 +53,9 @@ const std::vector<ResultatUE> &Etudiant::resultats() const {
   return resultats_;
 }
 
-bool Etudiant::aDesResultats() const { return !resultats_.empty(); }
+bool Etudiant::aDesResultats() const {
+  return !resultats_.empty();
+}
 
 double Etudiant::moyenne() const {
   assert(aDesResultats());
