@@ -1,9 +1,10 @@
-
 #include "uincampus/uincampus.hpp"
+#include "uincampus/persistence.hpp"
 
 #include <cstddef>
 #include <cstdlib>
 #include <exception>
+#include <filesystem>
 #include <iostream>
 #include <memory>
 #include <print>
@@ -25,59 +26,171 @@ enum class Suite {
   Personnes
 };
 
+struct Options {
+  Suite suite{Suite::Continuer};
+  std::filesystem::path fichierDonnees;
+  std::filesystem::path fichierSauvegarde;
+  std::filesystem::path fichierCSV;
+};
+
 void afficherAide() {
   std::println("UIN-Campus - Système de gestion académique");
   std::println("Utilisation : uin-campus [option]");
   std::println("");
   std::println("Options disponibles :");
-  std::println("  --version    Afficher la version");
-  std::println("  --aide       Afficher cette aide");
-  std::println("  --carnet     Ouvrir le carnet de notes TP4");
-  std::println("  --examens    Afficher le planning des examens TP10");
-  std::println("  --matrice    Calculer les moyennes pondérées TP11");
-  std::println("  --personnes  Démonstration POO TP12/TP13");
+  std::println("  --version             Afficher la version");
+  std::println("  --aide                Afficher cette aide");
+  std::println("  --carnet              Ouvrir le carnet de notes TP4");
+  std::println("  --examens             Afficher le planning des examens TP10");
+  std::println("  --matrice             Calculer les moyennes pondérées TP11");
+  std::println("  --personnes           Démonstration POO TP12/TP13");
+  std::println("  --sauvegarder fichier Enregistrer les données en JSON");
+  std::println("  --donnees fichier     Charger les données JSON");
+  std::println("  --export-csv fichier  Exporter les résultats en CSV");
+  std::println("");
+  std::println("Exemple :");
+  std::println("  uin-campus --donnees semestre.json --export-csv resultats.csv");
 }
 
-Suite traiterOptions(std::span<char *> arguments) {
-  if (arguments.size() <= 1) {
-    return Suite::Continuer;
+Options traiterOptions(std::span<char *> arguments) {
+  Options options;
+
+  for (std::size_t i = 1; i < arguments.size(); ++i) {
+    const std::string_view option{arguments[i]};
+
+    if (option == "--version") {
+      std::println("UIN-Campus");
+      std::println("Version : {}", uin::version());
+      std::println("Compilation : {}", uin::typeCompilation());
+      std::println("Compilateur : {}", uin::compilateur());
+      options.suite = Suite::Terminer;
+      return options;
+    }
+
+    if (option == "--aide") {
+      afficherAide();
+      options.suite = Suite::Terminer;
+      return options;
+    }
+
+    if (option == "--carnet") {
+      options.suite = Suite::Carnet;
+      continue;
+    }
+
+    if (option == "--examens") {
+      options.suite = Suite::Examens;
+      continue;
+    }
+
+    if (option == "--matrice") {
+      options.suite = Suite::Matrice;
+      continue;
+    }
+
+    if (option == "--personnes") {
+      options.suite = Suite::Personnes;
+      continue;
+    }
+
+    if (option == "--donnees" ||
+        option == "--sauvegarder" ||
+        option == "--export-csv") {
+
+      if (i + 1 >= arguments.size()) {
+        std::cerr << "Erreur : fichier manquant après "
+                  << option << ".\n";
+        options.suite = Suite::Erreur;
+        return options;
+      }
+
+      const std::filesystem::path fichier{arguments[++i]};
+
+      if (fichier.empty()) {
+        std::cerr << "Erreur : nom de fichier vide.\n";
+        options.suite = Suite::Erreur;
+        return options;
+      }
+
+      if (option == "--donnees") {
+        options.fichierDonnees = fichier;
+      } else if (option == "--sauvegarder") {
+        options.fichierSauvegarde = fichier;
+      } else {
+        options.fichierCSV = fichier;
+      }
+
+      continue;
+    }
+
+    std::cerr << "Option inconnue : " << option << '\n';
+    std::cerr << "Utilisez --aide pour afficher les options.\n";
+
+    options.suite = Suite::Erreur;
+    return options;
   }
 
-  const std::string_view option{arguments.subspan(1).front()};
-
-  if (option == "--version") {
-    std::println("UIN-Campus");
-    std::println("Version : {}", uin::version());
-    std::println("Compilation : {}", uin::typeCompilation());
-    std::println("Compilateur : {}", uin::compilateur());
-    return Suite::Terminer;
+  if (!options.fichierDonnees.empty() &&
+      !options.fichierSauvegarde.empty()) {
+    std::cerr << "Erreur : choisissez le chargement ou la sauvegarde.\n";
+    options.suite = Suite::Erreur;
   }
 
-  if (option == "--aide") {
-    afficherAide();
-    return Suite::Terminer;
+  return options;
+}
+
+void afficherDonnees(const uin::DonneesUIN &donnees) {
+  std::println("\n===== DONNÉES UIN- CAMPUS CHARGÉES =====");
+
+  std::println("Semestre : {}", donnees.semestre.libelle());
+
+  std::println("\n===== UNITÉS D'ENSEIGNEMENT =====");
+
+  for (const auto &ue : donnees.semestre.ues()) {
+    std::println("{} - {}", ue->code(), ue->intitule());
+    std::println("Crédits : {}", ue->credits());
+    std::println("Coefficient : {:.2f}", ue->coefficient());
+    std::println("Évaluation : {}", ue->evaluation().description());
   }
 
-  if (option == "--carnet") {
-    return Suite::Carnet;
+  std::println("\nNombre d'UE : {}", donnees.semestre.ues().size());
+  std::println("Total des crédits : {}",
+               donnees.semestre.totalCredits());
+
+  std::println("\n===== ÉTUDIANTS =====");
+
+  for (const auto &etudiant : donnees.etudiants) {
+    std::println("\nMatricule : {}", etudiant.matricule());
+    std::println("Nom : {}", etudiant.nomComplet());
+
+    for (const auto &resultat : etudiant.resultats()) {
+      std::println(
+          "{} - {} : {:.2f}/20",
+          resultat.ue->code(),
+          resultat.ue->intitule(),
+          resultat.note.valeur());
+    }
+
+    if (etudiant.aDesResultats()) {
+      std::println("Moyenne : {:.2f}/20",
+                   uin::arrondir(etudiant.moyenne()));
+      std::println("Crédits obtenus : {}",
+                   etudiant.creditsObtenus());
+      std::println("Mention : {}",
+                   uin::libelle(etudiant.mention()));
+    }
   }
 
-  if (option == "--examens") {
-    return Suite::Examens;
-  }
+  std::println("\nNombre d'étudiants : {}",
+               donnees.etudiants.size());
 
-  if (option == "--matrice") {
-    return Suite::Matrice;
-  }
+  std::println("\nNombre d'enseignants : {}",
+               donnees.enseignants.size());
 
-  if (option == "--personnes") {
-    return Suite::Personnes;
-  }
+  std::println("Nombre d'administratifs : {}",
+               donnees.administratifs.size());
 
-  std::cerr << "Option inconnue : " << option << '\n';
-  std::cerr << "Utilisez --aide pour afficher les options.\n";
-
-  return Suite::Erreur;
+  std::println("\n===== FIN DU CHARGEMENT =====");
 }
 
 void executerPlanningExamens() {
@@ -244,7 +357,7 @@ void executerDemonstrationPersonnes() {
       std::span<const uin::Personne *const>{annuaire});
 }
 
-void executerGestionNotes() {
+uin::DonneesUIN executerGestionNotes() {
   std::println("===== TP14.20 : UE PARTAGÉES ET SEMESTRE =====");
 
   const std::string libelle =
@@ -424,44 +537,100 @@ void executerGestionNotes() {
   }
 
   std::println("\n===== FIN DU SEMESTRE =====");
+
+  std::vector<uin::Etudiant> etudiantsSauvegardes;
+  etudiantsSauvegardes.reserve(etudiants.size());
+
+  for (auto &etudiant : etudiants) {
+    etudiantsSauvegardes.push_back(std::move(*etudiant));
+  }
+
+  return uin::DonneesUIN{
+      std::move(semestre),
+      std::move(etudiantsSauvegardes),
+      {std::move(responsable)},
+      {std::move(agent)}
+  };
 }
 
 } // namespace
 
 int main(int argc, char *argv[]) {
-  const Suite suite =
+  const Options options =
       traiterOptions(std::span{argv, static_cast<std::size_t>(argc)});
 
-  if (suite == Suite::Terminer) {
+  if (options.suite == Suite::Terminer) {
     return EXIT_SUCCESS;
   }
 
-  if (suite == Suite::Erreur) {
+  if (options.suite == Suite::Erreur) {
     return EXIT_FAILURE;
   }
 
   try {
-    if (suite == Suite::Carnet) {
+    if (options.suite == Suite::Carnet) {
       carnet::executerMenu();
       return EXIT_SUCCESS;
     }
 
-    if (suite == Suite::Examens) {
+    if (options.suite == Suite::Examens) {
       executerPlanningExamens();
       return EXIT_SUCCESS;
     }
 
-    if (suite == Suite::Matrice) {
+    if (options.suite == Suite::Matrice) {
       executerMatrices();
       return EXIT_SUCCESS;
     }
 
-    if (suite == Suite::Personnes) {
+    if (options.suite == Suite::Personnes) {
       executerDemonstrationPersonnes();
       return EXIT_SUCCESS;
     }
 
-    executerGestionNotes();
+    if (!options.fichierDonnees.empty()) {
+      const uin::DonneesUIN donnees =
+          uin::Persistence::chargerJSON(options.fichierDonnees);
+
+      afficherDonnees(donnees);
+
+      if (!options.fichierCSV.empty()) {
+        uin::Persistence::exporterCSV(
+            donnees, options.fichierCSV);
+
+        std::println(
+            "\nExport CSV effectué : {}",
+            options.fichierCSV.string());
+      }
+
+      return EXIT_SUCCESS;
+    }
+
+    if (!options.fichierCSV.empty()) {
+      std::cerr
+          << "Erreur : --export-csv nécessite aussi --donnees.\n";
+      return EXIT_FAILURE;
+    }
+
+    uin::DonneesUIN donnees = executerGestionNotes();
+
+    if (!options.fichierSauvegarde.empty()) {
+      uin::Persistence::sauvegarderJSON(
+          donnees, options.fichierSauvegarde);
+
+      std::println(
+          "\nSauvegarde JSON effectuée : {}",
+          options.fichierSauvegarde.string());
+    }
+
+    if (!options.fichierCSV.empty()) {
+      uin::Persistence::exporterCSV(
+          donnees, options.fichierCSV);
+
+      std::println(
+          "\nExport CSV effectué : {}",
+          options.fichierCSV.string());
+    }
 
   } catch (const uin::SaisieInterrompue &erreur) {
     std::cerr << '\n' << erreur.what() << '\n';
