@@ -184,10 +184,8 @@ uin::Note saisirNoteFinale(const uin::UE &ue) {
   for (std::size_t i = 0; i < evaluation.nombreEpreuves(); ++i) {
     const std::string libelle = evaluation.libelleEpreuve(i);
 
-    const double valeur = uin::lireNote(
-        std::string{libelle} + " sur 20 : ");
-
-    epreuves.emplace_back(valeur);
+    epreuves.emplace_back(
+        uin::lireNote(std::string{libelle} + " sur 20 : "));
   }
 
   return ue.noteFinale(std::span<const uin::Note>{epreuves});
@@ -293,9 +291,13 @@ void executerGestionNotes() {
         coefficientFinal,
         std::move(evaluation)};
 
-    const auto uePartagee = semestre.ajouterUE(std::move(ue));
+    try {
+      const auto uePartagee = semestre.ajouterUE(std::move(ue));
+      std::println("UE {} ajoutée au semestre.", uePartagee->code());
 
-    std::println("UE {} ajoutée au semestre.", uePartagee->code());
+    } catch (const uin::ConflitDonnees &erreur) {
+      std::println("Conflit : {}. Cette UE est ignorée.", erreur.what());
+    }
   }
 
   if (semestre.ues().empty()) {
@@ -438,12 +440,12 @@ int main(int argc, char *argv[]) {
     return EXIT_FAILURE;
   }
 
-  if (suite == Suite::Carnet) {
-    carnet::executerMenu();
-    return EXIT_SUCCESS;
-  }
-
   try {
+    if (suite == Suite::Carnet) {
+      carnet::executerMenu();
+      return EXIT_SUCCESS;
+    }
+
     if (suite == Suite::Examens) {
       executerPlanningExamens();
       return EXIT_SUCCESS;
@@ -460,6 +462,14 @@ int main(int argc, char *argv[]) {
     }
 
     executerGestionNotes();
+
+  } catch (const uin::SaisieInterrompue &erreur) {
+    std::cerr << '\n' << erreur.what() << '\n';
+    return 2;
+
+  } catch (const uin::ErreurUIN &erreur) {
+    std::cerr << "\nErreur UIN : " << erreur.what() << '\n';
+    return EXIT_FAILURE;
 
   } catch (const std::exception &erreur) {
     std::cerr << "\nErreur : " << erreur.what() << '\n';
