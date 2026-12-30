@@ -1,10 +1,13 @@
 #pragma once
 
 #include "uincampus/note.hpp"
+#include "uincampus/personne.hpp"
 #include "uincampus/ue.hpp"
 
 #include <initializer_list>
+#include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace uin {
@@ -16,11 +19,11 @@ struct Identite {
 };
 
 struct ResultatUE {
-  UE ue;
+  std::shared_ptr<const UE> ue;
   Note note;
 };
 
-class Etudiant {
+class Etudiant : public Personne {
 public:
   explicit Etudiant(Identite identite);
 
@@ -28,13 +31,11 @@ public:
 
   [[nodiscard]] const std::string &matricule() const;
 
-  [[nodiscard]] const std::string &nom() const;
+  [[nodiscard]] std::string_view statut() const override {
+    return "Étudiant";
+  }
 
-  [[nodiscard]] const std::string &prenom() const;
-
-  [[nodiscard]] std::string nomComplet() const;
-
-  void enregistrerResultat(const UE &ue, Note note);
+  void enregistrerResultat(std::shared_ptr<const UE> ue, Note note);
 
   [[nodiscard]] const std::vector<ResultatUE> &resultats() const;
 
@@ -49,7 +50,7 @@ public:
   [[nodiscard]] Mention mention() const;
 
 private:
-  Identite identite_;
+  std::string matricule_;
   std::vector<ResultatUE> resultats_;
 };
 
