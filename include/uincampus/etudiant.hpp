@@ -5,6 +5,7 @@
 #include "uincampus/ue.hpp"
 
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -18,7 +19,7 @@ struct Identite {
 };
 
 struct ResultatUE {
-  UE ue;
+  std::shared_ptr<const UE> ue;
   Note note;
 };
 
@@ -34,7 +35,7 @@ public:
     return "Étudiant";
   }
 
-  void enregistrerResultat(const UE &ue, Note note);
+  void enregistrerResultat(std::shared_ptr<const UE> ue, Note note);
 
   [[nodiscard]] const std::vector<ResultatUE> &resultats() const;
 

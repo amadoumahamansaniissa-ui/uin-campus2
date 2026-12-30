@@ -13,6 +13,7 @@ add_library(uincampus_core
     administratif.cpp
     examen.cpp
     evaluation.cpp
+    semestre.cpp
     matrice.cpp
 )
 

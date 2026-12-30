@@ -1,4 +1,3 @@
-
 #include "uincampus/etudiant.hpp"
 
 #include "uincampus/calculs.hpp"
@@ -36,16 +35,20 @@ const std::string &Etudiant::matricule() const {
   return matricule_;
 }
 
-void Etudiant::enregistrerResultat(const UE &ue, Note note) {
+void Etudiant::enregistrerResultat(std::shared_ptr<const UE> ue, Note note) {
+  if (!ue) {
+    throw std::invalid_argument("Impossible d'enregistrer une UE nulle.");
+  }
+
   const auto resultat =
       std::ranges::find_if(resultats_, [&ue](const ResultatUE &element) {
-        return element.ue.code() == ue.code();
+        return element.ue->code() == ue->code();
       });
 
   if (resultat != resultats_.end()) {
     resultat->note = std::move(note);
   } else {
-    resultats_.push_back(ResultatUE{ue, std::move(note)});
+    resultats_.push_back(ResultatUE{std::move(ue), std::move(note)});
   }
 }
 
@@ -68,7 +71,7 @@ double Etudiant::moyenne() const {
 
   for (const ResultatUE &resultat : resultats_) {
     notes.push_back(resultat.note.valeur());
-    coefficients.push_back(resultat.ue.coefficient());
+    coefficients.push_back(resultat.ue->coefficient());
   }
 
   return uin::moyenne(notes, coefficients);
@@ -79,7 +82,7 @@ int Etudiant::creditsObtenus() const {
 
   for (const ResultatUE &resultat : resultats_) {
     if (resultat.note.estValidante()) {
-      total += resultat.ue.credits();
+      total += resultat.ue->credits();
     }
   }
 
@@ -90,7 +93,7 @@ int Etudiant::creditsInscrits() const {
   int total{};
 
   for (const ResultatUE &resultat : resultats_) {
-    total += resultat.ue.credits();
+    total += resultat.ue->credits();
   }
 
   return total;
