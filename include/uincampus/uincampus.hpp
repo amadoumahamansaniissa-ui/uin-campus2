@@ -5,6 +5,7 @@
 #include "uincampus/carnet.hpp"
 #include "uincampus/config.hpp"
 #include "uincampus/enseignant.hpp"
+#include "uincampus/erreurs.hpp"
 #include "uincampus/etudiant.hpp"
 #include "uincampus/evaluation.hpp"
 #include "uincampus/examen.hpp"

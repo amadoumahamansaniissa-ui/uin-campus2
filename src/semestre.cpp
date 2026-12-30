@@ -1,4 +1,6 @@
+
 #include "uincampus/semestre.hpp"
+#include "uincampus/erreurs.hpp"
 
 #include <format>
 #include <stdexcept>
@@ -20,7 +22,7 @@ const std::string &Semestre::libelle() const {
 
 std::shared_ptr<const UE> Semestre::ajouterUE(UE ue) {
   if (chercher(ue.code())) {
-    throw std::invalid_argument(
+    throw ConflitDonnees(
         std::format("L'UE {} existe deja dans ce semestre.", ue.code()));
   }
 
