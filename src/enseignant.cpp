@@ -1,4 +1,3 @@
-
 #include "uincampus/enseignant.hpp"
 
 #include <algorithm>
@@ -70,4 +69,3 @@ bool Enseignant::assure(std::string_view codeUE) const {
 }
 
 } // namespace uin
-

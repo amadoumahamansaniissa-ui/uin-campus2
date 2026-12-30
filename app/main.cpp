@@ -5,10 +5,12 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <memory>
 #include <print>
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -22,6 +24,11 @@ enum class Suite {
   Personnes
 };
 
+struct UEPlanifiee {
+  uin::UE ue;
+  std::unique_ptr<uin::ModeEvaluation> evaluation;
+};
+
 void afficherAide() {
   std::println("UIN-Campus - Système de gestion académique");
   std::println("Utilisation : uin-campus [option]");
@@ -32,7 +39,7 @@ void afficherAide() {
   std::println("  --carnet     Ouvrir le carnet de notes TP4");
   std::println("  --examens    Afficher le planning des examens TP10");
   std::println("  --matrice    Calculer les moyennes pondérées TP11");
-  std::println("  --personnes  Démonstration POO TP12");
+  std::println("  --personnes  Démonstration POO TP12/TP13");
 }
 
 Suite traiterOptions(std::span<char *> arguments) {
@@ -137,8 +144,81 @@ void executerMatrices() {
   std::println("\nSomme des coefficients : {:.0f}", sommeCoefficients);
 }
 
+std::unique_ptr<uin::ModeEvaluation> saisirModeEvaluation() {
+  std::println("\n===== CHOIX DU MODE D'ÉVALUATION =====");
+  std::println("1. Examen final uniquement");
+  std::println("2. Contrôle continu + examen");
+  std::println("3. Moyenne de plusieurs devoirs");
+
+  const int choix = uin::lireEntier("Votre choix : ", 1, 3);
+
+  switch (choix) {
+  case 1:
+    return std::make_unique<uin::ExamenSeul>();
+
+  case 2: {
+    const int poids = uin::lireEntier(
+        "Poids du contrôle continu (10 à 90 %) : ", 10, 90);
+
+    return std::make_unique<uin::ControleContinuEtExamen>(
+        static_cast<double>(poids) / 100.0);
+  }
+
+  case 3: {
+    const int nombre = uin::lireEntier(
+        "Nombre de devoirs (2 à 10) : ", 2, 10);
+
+    return std::make_unique<uin::MoyenneDesDevoirs>(nombre);
+  }
+
+  default:
+    throw std::logic_error("Mode d'évaluation inconnu");
+  }
+}
+
+uin::Note saisirNoteFinale(const UEPlanifiee &planifiee) {
+  const uin::ModeEvaluation &evaluation = *planifiee.evaluation;
+
+  std::println("\nÉvaluation de l'UE : {}", planifiee.ue.code());
+  std::println("Mode : {}", evaluation.description());
+
+  std::vector<uin::Note> epreuves;
+  epreuves.reserve(evaluation.nombreEpreuves());
+
+  for (std::size_t i = 0; i < evaluation.nombreEpreuves(); ++i) {
+    const std::string libelle = evaluation.libelleEpreuve(i);
+
+    const double valeur = uin::lireNote(
+        std::string{libelle} + " sur 20 : ");
+
+    epreuves.emplace_back(valeur);
+  }
+
+  return evaluation.noteFinale(
+      std::span<const uin::Note>{epreuves});
+}
+
+void afficherSignataire(std::string_view role,
+                        const uin::Personne &personne) {
+  std::println("{} : {} ({})",
+               role, personne.nomComplet(), personne.statut());
+}
+
+void afficherAnnuaire(
+    std::span<const uin::Personne *const> personnes) {
+  std::println("\n===== ANNUAIRE POLYMORPHE =====");
+
+  for (const uin::Personne *personne : personnes) {
+    if (personne != nullptr) {
+      std::println("{} : {}",
+                   personne->statut(),
+                   personne->nomComplet());
+    }
+  }
+}
+
 void executerDemonstrationPersonnes() {
-  std::println("===== TP12 : HÉRITAGE ET POLYMORPHISME =====");
+  std::println("===== TP13 : POLYMORPHISME DES PERSONNES =====");
 
   uin::Enseignant responsable{
       uin::EtatCivil{.nom = "Issa", .prenom = "Amadou"},
@@ -153,87 +233,130 @@ void executerDemonstrationPersonnes() {
       "Scolarité",
       "Agent de scolarité"};
 
-  std::println("\nResponsable pédagogique :");
-  std::println("Nom complet : {}", responsable.nomComplet());
-  std::println("Grade : {}", uin::libelle(responsable.grade()));
-  std::println("Spécialité : {}", responsable.specialite());
+  std::vector<std::unique_ptr<uin::Personne>> personnes;
 
-  std::println("UE assurées :");
-  for (const std::string &code : responsable.uesAssurees()) {
-    std::println("  - {}", code);
+  personnes.push_back(std::make_unique<uin::Enseignant>(responsable));
+  personnes.push_back(std::make_unique<uin::Administratif>(agent));
+
+  std::vector<const uin::Personne *> annuaire;
+
+  for (const auto &personne : personnes) {
+    annuaire.push_back(personne.get());
   }
 
-  std::println("\nAgent administratif :");
-  std::println("Nom complet : {}", agent.nomComplet());
-  std::println("Service : {}", agent.service());
-  std::println("Fonction : {}", agent.fonction());
+  afficherSignataire("Responsable pédagogique", responsable);
+  afficherSignataire("Agent administratif", agent);
 
-  std::println("\nDémonstration avec une référence Personne :");
-
-  const uin::Personne &personne = responsable;
-
-  std::println("Nom complet via Enseignant : {}", responsable.nomComplet());
-  std::println("Nom complet via Personne : {}", personne.nomComplet());
-
-  std::println("\nCette différence illustre le masquage de nomComplet().");
-  std::println("Le comportement polymorphique sera étudié au TP13.");
+  afficherAnnuaire(
+      std::span<const uin::Personne *const>{annuaire});
 }
 
 void executerGestionNotes() {
-  std::println("===== GESTION DES NOTES UNIVERSITAIRES =====");
+  std::println("===== TP13.22 : PERSONNES ET MODES D'ÉVALUATION =====");
 
-  const std::string matricule = uin::lireTexteNonVide("Matricule : ");
-  const std::string nom = uin::lireTexteNonVide("Nom : ");
-  const std::string prenom = uin::lireTexteNonVide("Prénom : ");
+  const std::string matricule =
+      uin::lireTexteNonVide("Matricule : ");
 
-  uin::Etudiant etudiant{uin::Identite{
-      .matricule = matricule,
-      .nom = nom,
-      .prenom = prenom,
-  }};
+  const std::string nom =
+      uin::lireTexteNonVide("Nom : ");
+
+  const std::string prenom =
+      uin::lireTexteNonVide("Prénom : ");
+
+  auto etudiant = std::make_unique<uin::Etudiant>(
+      uin::Identite{
+          .matricule = matricule,
+          .nom = nom,
+          .prenom = prenom
+      });
 
   const int nombreUE = uin::lireEntier("Nombre d'UE : ", 1, 20);
+
+  std::vector<UEPlanifiee> planning;
+  planning.reserve(static_cast<std::size_t>(nombreUE));
 
   for (int i = 0; i < nombreUE; ++i) {
     std::println("\n========== UE {} ==========", i + 1);
 
-    const std::string code = uin::lireTexteNonVide("Code de l'UE : ");
-    const std::string intitule = uin::lireTexteNonVide("Intitulé de l'UE : ");
+    const std::string code =
+        uin::lireTexteNonVide("Code de l'UE : ");
 
-    const int credits = uin::lireEntier("Nombre de crédits : ", 1, 60);
+    const std::string intitule =
+        uin::lireTexteNonVide("Intitulé de l'UE : ");
+
+    const int credits =
+        uin::lireEntier("Nombre de crédits : ", 1, 60);
+
     const int coefficient =
         uin::lireEntier("Coefficient (0 = crédits) : ", 0, 10);
 
-    const double valeurNote = uin::lireNote("Note sur 20 : ");
-
     const uin::UE ue = coefficient == 0
-                           ? uin::UE{code, intitule, credits}
-                           : uin::UE{code, intitule, credits,
-                                     static_cast<double>(coefficient)};
+        ? uin::UE{code, intitule, credits}
+        : uin::UE{code, intitule, credits,
+                  static_cast<double>(coefficient)};
 
-    const uin::Note note{valeurNote};
-    etudiant.enregistrerResultat(ue, note);
+    std::unique_ptr<uin::ModeEvaluation> evaluation =
+        saisirModeEvaluation();
+
+    planning.push_back(
+        UEPlanifiee{ue, std::move(evaluation)});
   }
 
-  std::println("\n========== RÉSULTATS ==========");
-  std::println("Matricule : {}", etudiant.matricule());
-  std::println("Étudiant : {}", etudiant.nomComplet());
+  for (const UEPlanifiee &planifiee : planning) {
+    const uin::Note note = saisirNoteFinale(planifiee);
 
-  for (const uin::ResultatUE &resultat : etudiant.resultats()) {
-    std::println("\nUE : {} - {}", resultat.ue.code(), resultat.ue.intitule());
+    etudiant->enregistrerResultat(planifiee.ue, note);
+  }
+
+  uin::Enseignant responsable{
+      uin::EtatCivil{.nom = "Issa", .prenom = "Amadou"},
+      uin::Grade::Professeur,
+      "Informatique"};
+
+  uin::Administratif agent{
+      uin::EtatCivil{.nom = "Mahamane", .prenom = "Amina"},
+      "Scolarité",
+      "Agent de scolarité"};
+
+  std::println("\n========== RÉSULTATS ==========");
+  std::println("Matricule : {}", etudiant->matricule());
+  std::println("Étudiant : {}", etudiant->nomComplet());
+
+  for (const uin::ResultatUE &resultat : etudiant->resultats()) {
+    std::println("\nUE : {} - {}",
+                 resultat.ue.code(), resultat.ue.intitule());
+
     std::println("Coefficient : {}", resultat.ue.coefficient());
     std::println("Crédits : {}", resultat.ue.credits());
-    std::println("Note : {:.2f}/20", resultat.note.valeur());
+    std::println("Note finale : {:.2f}/20", resultat.note.valeur());
+
     std::println("Résultat : {}",
-                 resultat.note.estValidante() ? "Validée" : "Non validée");
+                 resultat.note.estValidante()
+                     ? "Validée"
+                     : "Non validée");
   }
 
   std::println("\nMoyenne générale : {:.2f}/20",
-               uin::arrondir(etudiant.moyenne()));
-  std::println("Crédits obtenus : {}", etudiant.creditsObtenus());
-  std::println("Crédits inscrits : {}", etudiant.creditsInscrits());
-  std::println("Mention : {}", uin::libelle(etudiant.mention()));
-  std::println("===============================");
+               uin::arrondir(etudiant->moyenne()));
+
+  std::println("Crédits obtenus : {}", etudiant->creditsObtenus());
+  std::println("Crédits inscrits : {}", etudiant->creditsInscrits());
+  std::println("Mention : {}", uin::libelle(etudiant->mention()));
+
+  std::println("\n========== SIGNATAIRES ==========");
+  afficherSignataire("Responsable pédagogique", responsable);
+  afficherSignataire("Agent administratif", agent);
+
+  std::vector<const uin::Personne *> annuaire{
+      &responsable,
+      &agent,
+      etudiant.get()
+  };
+
+  afficherAnnuaire(
+      std::span<const uin::Personne *const>{annuaire});
+
+  std::println("\n=================================");
 }
 
 } // namespace
@@ -272,6 +395,7 @@ int main(int argc, char *argv[]) {
     }
 
     executerGestionNotes();
+
   } catch (const std::exception &erreur) {
     std::cerr << "\nErreur : " << erreur.what() << '\n';
     return EXIT_FAILURE;

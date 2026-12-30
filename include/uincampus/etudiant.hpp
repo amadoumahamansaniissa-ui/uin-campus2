@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "uincampus/note.hpp"
@@ -7,6 +6,7 @@
 
 #include <initializer_list>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace uin {
@@ -29,6 +29,10 @@ public:
   Etudiant(Identite identite, std::initializer_list<ResultatUE> resultats);
 
   [[nodiscard]] const std::string &matricule() const;
+
+  [[nodiscard]] std::string_view statut() const override {
+    return "Étudiant";
+  }
 
   void enregistrerResultat(const UE &ue, Note note);
 
