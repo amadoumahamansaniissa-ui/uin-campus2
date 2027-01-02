@@ -617,38 +617,42 @@ void executerMenu(std::vector<Etudiant>& etudiants) {
             << "       GESTION DES BOURSES\n"
             << "====================================\n"
             << "1. Créer un étudiant\n"
-            << "2. Créer un programme d'aide\n"
-            << "3. Afficher les programmes\n"
-            << "4. Déposer une candidature\n"
-            << "5. Afficher les candidatures\n"
-            << "6. Évaluer une candidature\n"
-            << "7. Retour\n"
+            << "2. Afficher les étudiants\n"
+            << "3. Créer un programme d'aide\n"
+            << "4. Afficher les programmes\n"
+            << "5. Déposer une candidature\n"
+            << "6. Afficher les candidatures\n"
+            << "7. Évaluer une candidature\n"
+            << "8. Retour\n"
             << "====================================\n";
 
-        const int choix = lireEntier("Votre choix : ", 1, 7);
+        const int choix = lireEntier("Votre choix : ", 1, 8);
         try {
             switch (choix) {
             case 1:
                 creerEtudiant(etudiants, fichierEtudiants);
                 break;
             case 2:
+                afficherEtudiants(etudiants);
+                break;
+            case 3:
                 creerProgramme(gestion);
                 gestion.sauvegarder(fichierBourses);
                 break;
-            case 3:
+            case 4:
                 afficherProgrammes(gestion);
                 break;
-            case 4:
+            case 5:
                 deposerCandidature(gestion, etudiants);
                 gestion.sauvegarder(fichierBourses);
                 break;
-            case 5:
+            case 6:
                 afficherCandidatures(gestion);
                 break;
-            case 6:
+            case 7:
                 evaluerCandidature(gestion, etudiants);
                 break;
-            case 7:
+            case 8:
                 continuer = false;
                 break;
             }
