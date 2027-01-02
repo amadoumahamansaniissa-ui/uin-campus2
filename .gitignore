@@ -1,31 +1,57 @@
+# Dossiers de compilation
 build/
+cmake-build-*/
 
-# Fichiers executables des exercices
-exercices/tp5_tableau_dynamique
-exercices/tp5_vector
-# Fichiers de compilation C++
+# Fichiers objets et bibliothèques
 *.o
 *.a
 *.so
+*.dll
+*.exe
 
-# Cache des modules C++
-gcm.cache/
+# Fichiers temporaires
+*.tmp
+*.bak
+*~
 
-# Executables des exercices TP6
-exercices/tp6/partie_a/demo_statique
+# Sauvegardes locales : ne pas publier
+*.sauvegarde*
+sauvegarde-recuperation/
+
+# Données locales des bourses : ne pas publier
+/bourses.json
+/etudiants-bourses.json
+
+# Exercices TP5
+exercices/tp5/partie_a/mon_programme
+exercices/tp5/partie_b/mon_programme
+exercices/tp5/partie_c/mon_programme
+
+# Exercices TP6
+exercices/tp6/partie_a/mon_programme
+exercices/tp6/partie_b/mon_programme
 exercices/tp6/partie_a/demo_dynamique
+exercices/tp6/partie_a/demo_statique
 exercices/tp6/partie_b/demo_modules
+exercices/tp6/partie_b/gcm.cache/
 
-# Fichiers de sauvegarde
-CMakeLists.txt.sauvegarde
-# Executables des exercices TP8
+# Exercices TP8
+exercices/tp8/partie_a/test_traceur
+exercices/tp8/partie_b/test_fragile
+exercices/tp8/partie_c/test_vector
 exercices/tp8/partie_a/demo_traceur
 exercices/tp8/partie_a/test_new
 exercices/tp8/partie_a/test_new_asan
 exercices/tp8/partie_a/test_reference
 exercices/tp8/partie_a/test_unique
-
 exercices/tp8/partie_b/demo_fragile
-
 exercices/tp8/partie_c/demo_vector
-exercices/tp8/partie_c/test_vector
+
+# Executables des exercices TP9
+exercices/tp9/partie_a/test_tableau_notes
+exercices/tp9/partie_b/test_tableau_notes
+exercices/tp9/partie_c/avec_noexcept/mesure
+exercices/tp9/partie_c/sans_noexcept/mesure
+exercices/tp9/partie_c/sans_deplacement/mesure
+exercices/tp9/partie_c/vector_double/mesure
+exercices/tp9/partie_d/demo_traceur

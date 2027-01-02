@@ -1,5 +1,6 @@
 #include "uincampus/uincampus.hpp"
 #include "uincampus/persistence.hpp"
+#include "uincampus/bourses.hpp"
 
 #include <cstddef>
 #include <cstdlib>
@@ -23,7 +24,8 @@ enum class Suite {
   Carnet,
   Examens,
   Matrice,
-  Personnes
+  Personnes,
+  Bourses
 };
 
 struct Options {
@@ -44,6 +46,7 @@ void afficherAide() {
   std::println("  --examens             Afficher le planning des examens TP10");
   std::println("  --matrice             Calculer les moyennes pondérées TP11");
   std::println("  --personnes           Démonstration POO TP12/TP13");
+  std::println("  --bourses             Gestion des bourses et aides sociales");
   std::println("  --sauvegarder fichier Enregistrer les données en JSON");
   std::println("  --donnees fichier     Charger les données JSON");
   std::println("  --export-csv fichier  Exporter les résultats en CSV");
@@ -90,6 +93,11 @@ Options traiterOptions(std::span<char *> arguments) {
 
     if (option == "--personnes") {
       options.suite = Suite::Personnes;
+      continue;
+    }
+
+    if (option == "--bourses") {
+      options.suite = Suite::Bourses;
       continue;
     }
 
@@ -585,6 +593,60 @@ int main(int argc, char *argv[]) {
 
     if (options.suite == Suite::Personnes) {
       executerDemonstrationPersonnes();
+      return EXIT_SUCCESS;
+    }
+
+    if (options.suite == Suite::Bourses) {
+      const auto ueProgrammation =
+          std::make_shared<const uin::UE>(
+              "UE101", "Programmation C++", 3);
+
+      const auto ueAlgorithmique =
+          std::make_shared<const uin::UE>(
+              "UE102", "Algorithmique", 4);
+
+      const auto ueMathematiques =
+          std::make_shared<const uin::UE>(
+              "UE103", "Mathématiques", 10);
+
+      const auto ueReseaux =
+          std::make_shared<const uin::UE>(
+              "UE104", "Réseaux informatiques", 13);
+
+      std::vector<uin::Etudiant> etudiants;
+
+      // Profil 1 : moyenne et crédits suffisants.
+      etudiants.push_back(uin::Etudiant{
+          uin::Identite{"ETU2026-001", "ISSA", "AMADOU"},
+          {
+              {ueProgrammation, uin::Note{16.0}},
+              {ueAlgorithmique, uin::Note{15.0}},
+              {ueMathematiques, uin::Note{17.0}},
+              {ueReseaux, uin::Note{16.0}}
+          }
+      });
+
+      // Profil 2 : moyenne insuffisante.
+      etudiants.push_back(uin::Etudiant{
+          uin::Identite{"ETU2026-002", "DIALLO", "MOUSSA"},
+          {
+              {ueProgrammation, uin::Note{11.0}},
+              {ueAlgorithmique, uin::Note{12.0}},
+              {ueMathematiques, uin::Note{13.0}},
+              {ueReseaux, uin::Note{12.0}}
+          }
+      });
+
+      // Profil 3 : crédits insuffisants.
+      etudiants.push_back(uin::Etudiant{
+          uin::Identite{"ETU2026-003", "MAIGA", "FATIMA"},
+          {
+              {ueProgrammation, uin::Note{16.0}},
+              {ueAlgorithmique, uin::Note{15.0}}
+          }
+      });
+
+      uin::bourses::executerMenu(etudiants);
       return EXIT_SUCCESS;
     }
 
