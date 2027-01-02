@@ -1,6 +1,6 @@
 
 add_library(uincampus_bourses
-    src/bourses.cpp
+    src/bourses.cpp src/attribution.cpp src/echeancier.cpp src/liaison.cpp
 )
 
 add_library(uin::bourses ALIAS uincampus_bourses)
